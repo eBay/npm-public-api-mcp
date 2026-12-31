@@ -8,6 +8,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { registerOpenApiTools } from "./service/openapi-service.js";
 import { registerGraphQLTools } from "./service/graphql-service.js";
 import { initializeTokenManager } from "./helper/token-manager.js";
+import { MCP_PATH, resolveTransportConfig, startHttpServer } from "./helper/http-transport.js";
 import { logger } from "./helper/logger.js";
 
 
@@ -21,18 +22,17 @@ async function main(): Promise<void> {
 
   // Initialize token manager (validates configuration)
   initializeTokenManager();
-  const server = initServer();
 
   try {
-    // Register the OpenAPI tools with the server
-    await registerOpenApiTools(server);
-    logger.info("Successfully registered OpenAPI tools");
-
-    // Register the GraphQL tools with the server
-    await registerGraphQLTools(server);
-    logger.info("Successfully registered GraphQL tools");
+    const config = resolveTransportConfig();
+    if (config.type === "http") {
+      await startHttpServer(createServer, config);
+      logger.info(`eBay API MCP Server running on http://${config.host}:${config.port}${MCP_PATH}`);
+      return;
+    }
 
     // Create and connect server transport
+    const server = await createServer();
     const transport = new StdioServerTransport();
     await server.connect(transport);
     logger.info("eBay API MCP Server running on stdio transport");
@@ -65,6 +65,21 @@ process.on("SIGTERM", () => {
   process.exit(0);
 });
 
+
+// Create an MCP server with every tool registered
+async function createServer(): Promise<McpServer> {
+  const server = initServer();
+
+  // Register the OpenAPI tools with the server
+  await registerOpenApiTools(server);
+  logger.info("Successfully registered OpenAPI tools");
+
+  // Register the GraphQL tools with the server
+  await registerGraphQLTools(server);
+  logger.info("Successfully registered GraphQL tools");
+
+  return server;
+}
 
 // Create MCP server instance
 function initServer(): McpServer {

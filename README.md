@@ -175,6 +175,22 @@ Restart your MCP client to load the server.
 | `EBAY_REFRESH_TOKEN` | Conditional | Required when `EBAY_TOKEN_TYPE="user"` |
 | `EBAY_REQUIRED_SCOPES` | No | OAuth scopes (Application Token mode only). For multiple scopes, separate them with spaces, e.g., `"https://api.ebay.com/oauth/api_scope https://api.ebay.com/oauth/api_scope/sell.inventory"` |
 | `EBAY_API_ENV` | No | `"production"` (sandbox not supported) |
+| `EBAY_MCP_TRANSPORT` | No | `"stdio"` (default) or `"http"` |
+| `EBAY_MCP_HOST` | No | Address to listen on for HTTP (default `127.0.0.1`) |
+| `EBAY_MCP_PORT` | No | Port to listen on for HTTP (default `3000`) |
+
+### Shared HTTP Server
+
+With `stdio`, each MCP client starts its own server process. With `EBAY_MCP_TRANSPORT=http`, one process serves many clients over Streamable HTTP. Set the credentials on the server, then point each client at its URL:
+
+```bash
+EBAY_CLIENT_ID=your_client_id EBAY_CLIENT_SECRET=your_client_secret \
+  EBAY_MCP_TRANSPORT=http EBAY_MCP_PORT=3000 npx -y @ebay/npm-public-api-mcp
+
+claude mcp add --transport http ebay-api http://127.0.0.1:3000/mcp
+```
+
+**Warning:** The HTTP server has no authentication. Every client that can reach it uses your eBay credentials, so keep it on a loopback address.
 
 ## Tools and Prompts
 
